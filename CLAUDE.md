@@ -15,9 +15,11 @@ client's live site, and the agent never logs into anyone's hosting.
 1. `src/capture.js` — Firecrawl crawls the whole site (renders JS) + saves screenshots. Read-only.
 2. `src/designSystem.js` — Opus distills ONE `design-system.json` (Atomic Design: tokens + components + pages).
 3. `src/generate.js` — generates one HTML page per page, all from the shared design system (streaming).
-4. `src/critique.js` — render (Playwright) → screenshot → Opus-vision critique vs the rubric → fix (max 2 passes/page).
-5. `src/qa.js` — accessibility (axe) + responsive (375px overflow) gate → `qa-report.json`.
-`run.js` orchestrates; `src/summary.js` writes the demo script `summary.md`.
+4. `src/critique.js` — render (Playwright) → screenshot → Opus-vision critique vs the rubric → fix (max 2 passes/page; backs up to `site/.history/`, rejects truncated revisions).
+5. `src/freeze.js` — inline the compiled Tailwind CSS so each page works OFFLINE (no CDN), and repair internal links to pages that didn't generate.
+6. `src/qa.js` — accessibility (axe) + responsive (375px overflow) gate → `qa-report.json`.
+`run.js` orchestrates (pages ranked by importance, generated/QA'd concurrently); `src/summary.js` writes the demo script `summary.md`.
+`DRY_RUN=1 node run.js <url>` stops after the design system (free preview, no generation). `PAGE_CAP` caps pages.
 
 ## The brain/ folder controls quality — edit these, not the code
 - `brain/refactoring-ui.md` — house design rules (Wathan/Schoger). The #1 quality lever.

@@ -1,5 +1,6 @@
 // Stage 2 — Extract ONE design system from the whole capture (Atomic Design).
-// This shared system is what makes every generated page cohere.
+// Feeds the model BOTH the page text and the top screenshots, so the rebuilt
+// look is informed by how the site actually looks, not just its words.
 
 const fs = require("fs");
 const path = require("path");
@@ -29,10 +30,22 @@ async function extractDesignSystem(capture) {
     `PAGE SLUGS (use these exactly in pages[].slug and nav[].slug): ${capture.pages.map((p) => p.slug).join(", ")}\n\n` +
     pagesText;
 
-  log.step("Extract: distilling one design system");
+  // Attach up to 3 page screenshots so the model can read the real brand visually.
+  const content = [];
+  for (const p of capture.pages.filter((p) => p.screenshotPath).slice(0, 3)) {
+    try {
+      const b64 = fs.readFileSync(p.screenshotPath).toString("base64");
+      content.push({ type: "image", source: { type: "base64", media_type: "image/png", data: b64 } });
+    } catch {
+      /* missing screenshot — skip */
+    }
+  }
+  content.push({ type: "text", text: user });
+
+  log.step(`Extract: distilling one design system (text + ${content.length - 1} screenshot(s))`);
   let obj;
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const text = await streamText({ system, messages: [{ role: "user", content: user }], maxTokens: 8000 });
+    const text = await streamText({ system, messages: [{ role: "user", content }], maxTokens: 8000 });
     try {
       obj = validateDesignSystem(parseJSONLoose(text));
       break;

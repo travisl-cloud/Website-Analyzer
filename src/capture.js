@@ -1,26 +1,13 @@
 // Stage 1 — Capture. Crawls the whole site with Firecrawl (renders JavaScript),
-// saves per-page content + screenshots, respects the page cap. Read-only:
-// never logs into or modifies the target site.
+// saves per-page content + screenshots, ranks pages by importance, respects the
+// page cap. Read-only: never logs into or modifies the target site.
 
 const Firecrawl = require("@mendable/firecrawl-js").default;
 const fs = require("fs");
 const path = require("path");
 const cfg = require("./config");
 const { log } = require("./log");
-const { outDir, pageSlug } = require("./paths");
-
-function host(u) {
-  try {
-    return new URL(u).host.replace(/^www\./, "");
-  } catch {
-    return null;
-  }
-}
-function sameDomain(a, b) {
-  const ha = host(a);
-  const hb = host(b);
-  return !!ha && ha === hb;
-}
+const { outDir, pageSlug, sameSite, rankLinks } = require("./paths");
 
 async function saveShot(shot, file) {
   try {
@@ -47,21 +34,23 @@ async function capture(url) {
   log.step(`Capture: mapping ${url}`);
   let links = [];
   try {
-    const m = await app.mapUrl(url, { limit: 100 });
+    const m = await app.mapUrl(url, { limit: 200 });
     const raw = (m && m.links) || [];
     links = raw.map((x) => (typeof x === "string" ? x : x && x.url)).filter(Boolean);
   } catch (e) {
     log.warn(`map failed (${e.message}) — falling back to homepage only`);
   }
 
-  links = [url, ...links].filter((u) => sameDomain(u, url));
-  links = [...new Set(links)];
-  const total = links.length;
+  // same-site (incl. subdomains), dedupe, then rank by importance, homepage first.
+  links = [...new Set([url, ...links].filter((u) => sameSite(u, url)))];
+  links = rankLinks(links, url);
+
+  const found = links.length;
   if (links.length > cfg.PAGE_CAP) {
-    log.warn(`found ${total} pages; capping at ${cfg.PAGE_CAP} (dropping ${total - cfg.PAGE_CAP})`);
+    log.warn(`found ${found} pages; keeping the ${cfg.PAGE_CAP} highest-value (dropping ${found - cfg.PAGE_CAP})`);
     links = links.slice(0, cfg.PAGE_CAP);
   }
-  log.ok(`capturing ${links.length} page(s)`);
+  log.ok(`capturing ${links.length} page(s): ${links.map(pageSlug).join(", ")}`);
 
   const base = outDir(url);
   const capDir = path.join(base, "capture");
@@ -73,9 +62,7 @@ async function capture(url) {
     const slug = pageSlug(u);
     log.info(`(${i + 1}/${links.length}) ${u}`);
     try {
-      const res = await app.scrapeUrl(u, {
-        formats: ["markdown", "html", "links", "screenshot"],
-      });
+      const res = await app.scrapeUrl(u, { formats: ["markdown", "html", "links", "screenshot"] });
       const data = res.data || res; // v2 wraps in .data, v1 does not
       const dir = path.join(capDir, `${String(i + 1).padStart(2, "0")}-${slug}`);
       fs.mkdirSync(dir, { recursive: true });
@@ -98,7 +85,7 @@ async function capture(url) {
   fs.writeFileSync(
     path.join(capDir, "site-map.json"),
     JSON.stringify(
-      { url, found: total, captured: pages.length, pages: pages.map((p) => ({ url: p.url, slug: p.slug, title: p.title })) },
+      { url, found, captured: pages.length, pages: pages.map((p) => ({ url: p.url, slug: p.slug, title: p.title })) },
       null,
       2
     )

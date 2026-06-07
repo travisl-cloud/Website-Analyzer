@@ -6,6 +6,9 @@ require("dotenv").config();
 
 const MODEL = process.env.GENERATOR_MODEL || "claude-opus-4-8";
 const PAGE_CAP = Math.max(1, parseInt(process.env.PAGE_CAP || "12", 10));
+// DRY_RUN stops after capture + design-system extraction (cheap preview, no
+// per-page generation) so you can sanity-check pages/brand before spending.
+const DRY_RUN = /^(1|true|yes)$/i.test(process.env.DRY_RUN || "");
 
 function anthropicKey() {
   const k = process.env.ANTHROPIC_API_KEY;
@@ -27,4 +30,4 @@ function firecrawlKey() {
   return k;
 }
 
-module.exports = { MODEL, PAGE_CAP, anthropicKey, firecrawlKey };
+module.exports = { MODEL, PAGE_CAP, DRY_RUN, anthropicKey, firecrawlKey };

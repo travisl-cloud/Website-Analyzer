@@ -8,6 +8,7 @@
 const fs = require("fs");
 const path = require("path");
 const { getBrowser } = require("./render");
+const { mapLimit } = require("./util");
 const { log } = require("./log");
 
 let AxeBuilder;
@@ -74,8 +75,7 @@ async function qaAll(siteDir, base) {
     .readdirSync(siteDir)
     .filter((f) => f.endsWith(".html"))
     .map((f) => path.join(siteDir, f));
-  const results = [];
-  for (const f of files) results.push(await qaPage(f));
+  const results = await mapLimit(files, 3, (f) => qaPage(f));
   const report = rollup(results);
   fs.writeFileSync(path.join(base, "qa-report.json"), JSON.stringify(report, null, 2));
   log.ok(`QA ${report.pass ? "PASSED" : "found issues"} → qa-report.json`);
