@@ -4,8 +4,11 @@ Defaults the generator uses unless the blueprint clearly calls for something els
 Edit this file to change the "house style" of every redesign you produce.
 
 ## Type
-- Headings: a strong sans-serif (Inter, Manrope, or system-ui). Tight leading on big headlines.
-- Body: same family, 16–18px, relaxed line-height (1.6), max-width ~70ch for readability.
+- Type is set by the chosen design direction (see design-directions.md) — pick distinctive,
+  intentional fonts, NOT the generic defaults (avoid Inter/Roboto/Arial used with no point of view).
+- Every font MUST have a strong web-safe fallback stack so the page looks intentional offline
+  (serif → `Georgia, serif`; sans → `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`).
+- Tight leading on big headlines. Body 16–18px, line-height ~1.6, measure ~65–70ch.
 
 ## Color
 - Pick a 2–3 color palette anchored on ONE confident brand color + neutrals.
@@ -22,6 +25,11 @@ Edit this file to change the "house style" of every redesign you produce.
 - Primary button: solid brand color, rounded-lg, clear hover state.
 - Secondary button: outline or ghost.
 - Sticky top nav that collapses to a hamburger on mobile.
+
+## Imagery (offline-safe)
+- Build visuals from CSS (gradients, color fields, shapes) and inline SVG. Do NOT hot-link external
+  images (`<img src="https://…">`) — they break the moment the wifi does, and stock looks generic.
+- Logo: a clean text logo or simple inline SVG mark — never a trademarked logo.
 
 ## Motion
 - Keep it subtle: a little hover lift, smooth scroll. No autoplay carousels, no parallax gimmicks.

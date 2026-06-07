@@ -21,7 +21,7 @@ function validateDesignSystem(obj) {
 }
 
 async function extractDesignSystem(capture) {
-  const system = readBrain("prompts/extract-system.md", "atomic-design.md", "refactoring-ui.md");
+  const system = readBrain("prompts/extract-system.md", "atomic-design.md", "refactoring-ui.md", "design-directions.md");
   const pagesText = capture.pages
     .map((p) => `### PAGE slug=${p.slug} title=${p.title} url=${p.url}\n${(p.markdown || "").slice(0, 4000)}`)
     .join("\n\n");

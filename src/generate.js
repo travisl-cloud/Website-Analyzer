@@ -13,6 +13,8 @@ const CONCURRENCY = 3;
 async function generatePage(ds, page, base) {
   const system = readBrain(
     "prompts/generator-system.md",
+    "design-directions.md",
+    "design-system.md",
     "refactoring-ui.md",
     "atomic-design.md",
     "conversion-copy.md",

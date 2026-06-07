@@ -12,6 +12,14 @@ design system, so this page MUST match the others.
 - Mobile-first and fully responsive (work cleanly at 375px and 1440px).
 - Minimal JS — only a mobile menu toggle / smooth scroll if needed.
 - Real copy from the page spec's `keyContent` — NEVER lorem ipsum, NEVER invented facts/metrics.
+- Visuals from CSS (gradients, color fields, shapes) and inline SVG only. Do NOT hot-link external
+  images — they break offline. Logo = clean text or inline SVG (never a trademarked logo).
+
+## Commit to the design direction
+- Build this page in the system's `direction` (see design-directions.md). Commit fully — distinctive,
+  not beige. A confident, type-led hero; deliberate composition (don't center everything).
+- Load any web font via a Google Fonts `<link>` AND set the font with its web-safe fallback stack
+  (from `type.headingFont` / `type.bodyFont`) so the page still looks intentional offline.
 
 ## Use the design system (this is what makes the whole site cohere)
 - Colors, fonts, type scale, spacing scale, radius: take them from `design-system.json`. Do not invent new ones.
