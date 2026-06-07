@@ -1,42 +1,47 @@
-# Project: website-analyzer-agent
+# Project: website-analyzer-agent (v2 — full-site recreation)
 
-A sales tool for Rise Talent Advisors. Given any business website URL, it analyzes the live site
-and generates a modern redesign as a single self-contained HTML file. Travis walks into a meeting,
-shows the prospect "here's what your site could look like," and uses it to open a conversation about
-their broader AI needs. The redesign is a demo/sandbox artifact — it is NEVER deployed to the
-client's live site.
+A sales door-opener for Rise Talent Advisors. Given a business website URL, it recreates the
+prospect's **entire site** as an upgraded, original, modern static site you can open in a browser
+and show in a meeting ("here's what your site could be") to open the conversation about their
+broader AI needs. The output is a sandbox demo — it is NEVER deployed to, or edited on, the
+client's live site, and the agent never logs into anyone's hosting.
 
 ## How to run it
-- Full pipeline:  `node run.js https://risehiring.com`
-- Just analyze:   `node analyze.js https://risehiring.com`  → writes output/blueprint.json
-- Just generate:  `node generate.js`  → reads the last blueprint, writes output/redesign-*.html
-- Slash command:  `/website-analyzer https://risehiring.com`
+- Full pipeline: `node run.js https://risehiring.com`
+- Slash command: `/website-analyzer https://risehiring.com`
+- Output lands in `output/<domain>/` — open `site/index.html`.
+
+## Architecture (5 stages — see src/)
+1. `src/capture.js` — Firecrawl crawls the whole site (renders JS) + saves screenshots. Read-only.
+2. `src/designSystem.js` — Opus distills ONE `design-system.json` (Atomic Design: tokens + components + pages).
+3. `src/generate.js` — generates one HTML page per page, all from the shared design system (streaming).
+4. `src/critique.js` — render (Playwright) → screenshot → Opus-vision critique vs the rubric → fix (max 2 passes/page).
+5. `src/qa.js` — accessibility (axe) + responsive (375px overflow) gate → `qa-report.json`.
+`run.js` orchestrates; `src/summary.js` writes the demo script `summary.md`.
+
+## The brain/ folder controls quality — edit these, not the code
+- `brain/refactoring-ui.md` — house design rules (Wathan/Schoger). The #1 quality lever.
+- `brain/atomic-design.md` — recreate-on-a-system method (Frost).
+- `brain/conversion-copy.md` — make the copy sell (Wiebe/Copyhackers).
+- `brain/quality-rubric.md` — how pages are scored (used by critique + Sloan).
+- `brain/prompts/{extract,generator,critique}-system.md` — the three stage prompts.
+- `brain/staffing-site-template.md` — staffing vertical playbook (add more verticals as files).
+- `brain/forbidden-patterns.md` — guardrails (no live edits, no cloning, no trademarked logos).
+- `brain/reviewers/{sloan,mac-probst}.md` — design + architecture reviewer personas.
 
 ## Tech stack
-- Node.js (built-in fetch, Node 18+)
-- cheerio for HTML/DOM parsing (analyzer)
-- @anthropic-ai/sdk for the redesign generation (generator)
-- Output is a single HTML file using Tailwind via CDN — opens in any browser, no build step
-
-## Architecture (3 stages)
-1. analyze.js  — fetch URL, parse DOM, extract a structured blueprint (no API key needed)
-2. generate.js — send blueprint + brain files to Claude, get back a modern HTML redesign
-3. (future) deploy — optional: push the HTML to a Vercel/Netlify preview link. Not built yet;
-   for now the single HTML file is the deliverable and is better for live demos anyway.
-
-## The brain/ folder controls quality — edit these, not the code:
-- brain/prompts/generator-system.md — the core instructions for the redesign
-- brain/design-system.md — house style (type, color, layout)
-- brain/staffing-site-template.md — the staffing-industry playbook (add more verticals as files)
-- brain/forbidden-patterns.md — legal/ethical guardrails (no live edits, no cloning, no trademarked logos)
-- brain/site-analysis-framework.md — what the analyzer looks for and how to read a blueprint
+- Node 18+ (built CommonJS), Firecrawl (`@mendable/firecrawl-js`), `@anthropic-ai/sdk` (Opus 4.8, streaming),
+  Playwright/Chromium (render + screenshot + QA), `@axe-core/playwright`, Tailwind CDN output.
 
 ## Setup
 1. `npm install`
-2. Copy `.env.example` to `.env` and add your real ANTHROPIC_API_KEY
-3. `node run.js https://risehiring.com`
+2. `npx playwright install chromium`
+3. `cp .env.example .env` and add `ANTHROPIC_API_KEY` + `FIRECRAWL_API_KEY`
+4. `node run.js https://risehiring.com`
 
 ## Conventions
-- Keep the generated site as ONE self-contained HTML file (Tailwind CDN). No build step.
+- Output is a self-contained static site (Tailwind CDN), one HTML file per page, working internal links. No build step.
 - Never add code that logs into or edits a live third-party site.
-- To change redesign quality/style, edit the brain/ files first before touching the JS.
+- To change quality/style, edit the `brain/` files first before touching `src/`.
+- Deterministic helpers are unit-tested (`node --test`); generative stages are verified by a run on risehiring.com.
+- Plan/spec live in `docs/`. Lighthouse perf scoring is a phase-2 add (axe + responsive are the current hard gates).
